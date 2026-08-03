@@ -16,6 +16,8 @@ from parsers.bank_alfalah import parse_statement as parse_alfalah
 from parsers.meezan_bank import parse_statement as parse_meezan
 from parsers.ubl_bank import parse_statement as parse_ubl
 from parsers.faisal_bank import parse_statement as parse_faisal
+from parsers.askari_bank import parse_statement as parse_askari
+from parsers.mcb_bank import parse_statement as parse_mcb
 from excel_writer import create_excel
 
 
@@ -35,6 +37,14 @@ SUPPORTED_BANKS = {
     "Faisal Bank": {
         "parser": parse_faisal,
         "description": "Supports 'Account Statement' PDFs from Faysal Bank Limited.",
+    },
+    "Askari Bank": {
+    "parser": parse_askari,
+    "description": "Supports 'iNet Account Statement' PDFs from Askari Bank.",
+    },
+    "MCB Bank": {
+    "parser": parse_mcb,
+    "description": "Supports 'Account Statement' PDFs from MCB Bank.",
     },
 }
 
