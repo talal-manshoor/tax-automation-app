@@ -8,7 +8,6 @@ Creates a workbook with three sheets:
 """
 
 from collections import defaultdict
-from io import BytesIO
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -24,8 +23,6 @@ FONT_SECTION = Font(name="Arial", bold=True, size=12, color="2F5496")
 FILL_HEADER = PatternFill(start_color="2F5496", end_color="2F5496", fill_type="solid")
 FILL_ALT_ROW = PatternFill(start_color="D6E4F0", end_color="D6E4F0", fill_type="solid")
 FILL_META_LABEL = PatternFill(start_color="E2EFDA", end_color="E2EFDA", fill_type="solid")
-FILL_CREDIT = PatternFill(start_color="C6EFCE", end_color="C6EFCE", fill_type="solid")
-FILL_DEBIT = PatternFill(start_color="FFC7CE", end_color="FFC7CE", fill_type="solid")
 FILL_SUMMARY_HEADER = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
 FILL_STAT_LABEL = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
 
@@ -124,7 +121,6 @@ def _write_transactions_sheet(ws, transactions):
 
 
 def _categorize_transaction(desc):
-    """Categorize a transaction based on its description."""
     desc_upper = (desc or "").upper()
 
     if any(k in desc_upper for k in ["ATM", "CASH WITHDRAWAL", "1-LINK", "1LINK"]):
@@ -153,6 +149,8 @@ def _categorize_transaction(desc):
 
 
 def _write_summary_sheet(ws, metadata, transactions):
+    import re
+
     ws.title = "Summary"
     row = 1
 
@@ -185,7 +183,6 @@ def _write_summary_sheet(ws, metadata, transactions):
             c.border = THIN_BORDER
         return r + 1
 
-    # -- Overview Stats --
     row = write_section_header("Overview", row)
     row += 1
 
@@ -200,7 +197,6 @@ def _write_summary_sheet(ws, metadata, transactions):
     row = write_stat_row("Net Change", metadata.closing_balance - metadata.opening_balance, row, NUMBER_FMT)
     row += 1
 
-    # -- Debit Summary --
     row = write_section_header("Debit Summary (Money Out)", row)
     row += 1
     row = write_stat_row("Total Debit Transactions", len(debit_txns), row)
@@ -211,7 +207,6 @@ def _write_summary_sheet(ws, metadata, transactions):
         row = write_stat_row("Smallest Debit", min(t.debit for t in debit_txns), row, NUMBER_FMT)
     row += 1
 
-    # -- Credit Summary --
     row = write_section_header("Credit Summary (Money In)", row)
     row += 1
     row = write_stat_row("Total Credit Transactions", len(credit_txns), row)
@@ -222,7 +217,6 @@ def _write_summary_sheet(ws, metadata, transactions):
         row = write_stat_row("Smallest Credit", min(t.credit for t in credit_txns), row, NUMBER_FMT)
     row += 1
 
-    # -- Fees/Charges/Tax --
     fee_txns = [t for t in transactions if _categorize_transaction(t.description) == "Fees / Charges / Tax"]
     total_fees = sum(t.debit or 0 for t in fee_txns)
     row = write_section_header("Fees, Charges & Tax", row)
@@ -231,7 +225,6 @@ def _write_summary_sheet(ws, metadata, transactions):
     row = write_stat_row("Total Fees/Charges/Tax Paid", total_fees, row, NUMBER_FMT)
     row += 1
 
-    # -- Category Breakdown (Debits) --
     row = write_section_header("Debit Breakdown by Category", row)
     row += 1
     row = write_table_header(["Category", "Count", "Total Amount", "% of Debits"], row)
@@ -242,8 +235,7 @@ def _write_summary_sheet(ws, metadata, transactions):
         debit_by_cat[cat]["count"] += 1
         debit_by_cat[cat]["total"] += t.debit or 0
 
-    sorted_cats = sorted(debit_by_cat.items(), key=lambda x: -x[1]["total"])
-    for cat, data in sorted_cats:
+    for cat, data in sorted(debit_by_cat.items(), key=lambda x: -x[1]["total"]):
         pct = (data["total"] / total_debit * 100) if total_debit else 0
         ws.cell(row=row, column=1, value=cat).font = FONT_VALUE
         ws.cell(row=row, column=1).border = THIN_BORDER
@@ -267,7 +259,6 @@ def _write_summary_sheet(ws, metadata, transactions):
 
     row += 1
 
-    # -- Category Breakdown (Credits) --
     row = write_section_header("Credit Breakdown by Category", row)
     row += 1
     row = write_table_header(["Category", "Count", "Total Amount", "% of Credits"], row)
@@ -278,8 +269,7 @@ def _write_summary_sheet(ws, metadata, transactions):
         credit_by_cat[cat]["count"] += 1
         credit_by_cat[cat]["total"] += t.credit or 0
 
-    sorted_cats = sorted(credit_by_cat.items(), key=lambda x: -x[1]["total"])
-    for cat, data in sorted_cats:
+    for cat, data in sorted(credit_by_cat.items(), key=lambda x: -x[1]["total"]):
         pct = (data["total"] / total_credit * 100) if total_credit else 0
         ws.cell(row=row, column=1, value=cat).font = FONT_VALUE
         ws.cell(row=row, column=1).border = THIN_BORDER
@@ -303,18 +293,14 @@ def _write_summary_sheet(ws, metadata, transactions):
 
     row += 1
 
-    # -- Monthly Breakdown --
     row = write_section_header("Monthly Summary", row)
     row += 1
     row = write_table_header(["Month", "Debit Count", "Total Debited", "Credit Count", "Total Credited"], row)
 
     monthly = defaultdict(lambda: {"d_count": 0, "d_total": 0.0, "c_count": 0, "c_total": 0.0})
     for t in transactions:
-        # Extract month-year from date (handles DD-MM-YYYY, DD Mon YYYY, Mon DD YYYY etc)
         date_str = t.date or ""
-        month_key = date_str[:7] if "-" in date_str else date_str  # rough grouping
-        # Try to normalize
-        import re
+        month_key = date_str[:7] if "-" in date_str else date_str
         if m := re.match(r"(\d{2})-(\d{2})-(\d{4})", date_str):
             month_key = f"{m.group(3)}-{m.group(2)}"
         elif m := re.match(r"(\d{1,2})\s+(\w{3})\s+(\d{4})", date_str):
@@ -360,6 +346,8 @@ def _write_summary_sheet(ws, metadata, transactions):
 
 
 def create_excel(metadata, transactions):
+    from io import BytesIO
+
     wb = Workbook()
     ws_meta = wb.active
     _write_metadata_sheet(ws_meta, metadata)
