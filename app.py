@@ -24,7 +24,7 @@ from excel_writer import create_excel
 SUPPORTED_BANKS = {
     "Bank Alfalah": {
         "parser": parse_alfalah,
-        "description": "Supports 'Statement Of Account' PDFs from Bank Alfalah (any page count).",
+        "description": "Supports 'Statement Of Account' PDFs from Bank Alfalah Limited.",
     },
     "Meezan Bank": {
         "parser": parse_meezan,
