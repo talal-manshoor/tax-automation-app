@@ -1,85 +1,132 @@
-# Bank Statement PDF to Excel Converter
+# Bank Statement Parser and Excel Converter
 
-A Streamlit application that converts Pakistani bank statement PDFs into structured Excel files.
+A modern Python application that converts Pakistani bank statement PDFs into structured Excel files using a dedicated backend API and Streamlit frontend.
 
-## Features
+## What it does
 
-- Convert bank statement PDFs to Excel
-- Extract account information and transactions
-- Generate a summary with basic financial analytics
-- Support for multiple PDF uploads
-- Easy-to-use Streamlit interface
+- Parses PDF bank statements from supported Pakistani banks
+- Converts transactions and account metadata into Excel workbooks
+- Produces a polished output with:
+  - Account Info sheet
+  - Transactions sheet
+  - Summary sheet with analytics and categories
+- Supports multiple PDF uploads in the frontend
+- Provides a backend API for conversion and bank discovery
 
-## Supported Banks
+## New architecture
+
+- `tax-automation-app/backend` — FastAPI backend exposing `/health`, `/banks`, and `/convert`
+- `tax-automation-app/frontend` — Streamlit UI for uploading files and downloading Excel output
+- `tax-automation-app/excel_writer.py` — Excel workbook generator with formatting and summary analytics
+- `tax-automation-app/parsers/` — Bank-specific PDF parsers
+
+## Supported banks
 
 - Bank Alfalah
 - Meezan Bank
 - UBL (United Bank Limited)
 - Faisal Bank
+- Askari Bank
+- MCB Bank
 
-## Output
+## Getting started
 
-Each PDF is converted into an Excel workbook containing:
-
-- **Account Info** – Customer and account details
-- **Transactions** – Complete transaction history
-- **Summary** – Totals, balances, categories, and monthly overview
-
-## Installation
+1. Install dependencies:
 
 ```bash
+cd tax-automation-app
 pip install -r requirements.txt
 ```
 
-## Run
+2. Start the backend:
 
 ```bash
-streamlit run app.py
+cd tax-automation-app
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Or on Windows:
+Or use:
 
-```text
-run_windows.bat
+- `run_backend.bat` on Windows
+- `run_backend.sh` on Linux/macOS
+
+3. Start the frontend:
+
+```bash
+cd tax-automation-app
+streamlit run frontend/app.py
 ```
 
-## Project Structure
+Or use:
 
-```
-.
-├── app.py
-├── excel_writer.py
-├── requirements.txt
-├── run_windows.bat
-├── README.md
-└── parsers/
-    ├── bank_alfalah.py
-    ├── meezan_bank.py
-    ├── ubl_bank.py
-    └── faisal_bank.py
-```
+- `run_frontend.bat` on Windows
+- `run_frontend.sh` on Linux/macOS
 
-## Usage
+## Frontend usage
 
-1. Start the application.
-2. Upload one or more bank statement PDFs.
-3. Select the bank.
-4. Click **Convert**.
+1. Open the Streamlit app in your browser.
+2. Select a supported bank from the sidebar.
+3. Upload one or more bank statement PDFs.
+4. Click the convert button.
 5. Download the generated Excel files.
 
-## Adding a New Bank
+## Backend API
 
-1. Create a new parser inside the `parsers/` folder.
-2. Implement the `parse_statement()` function.
-3. Register the parser in `app.py`.
+- `GET /health` — health check
+- `GET /banks` — list available banks and parser metadata
+- `POST /convert?bank=<bank_key>` — upload a PDF and receive parsed Excel output
+
+## Project structure
+
+```
+TaxApp/
+├── Sreadme.md
+└── tax-automation-app/
+    ├── backend/
+    │   ├── __init__.py
+    │   ├── config.py
+    │   ├── main.py
+    │   └── schemas.py
+    ├── frontend/
+    │   └── app.py
+    ├── excel_writer.py
+    ├── parsers/
+    │   ├── askari_bank.py
+    │   ├── bank_alfalah.py
+    │   ├── faisal_bank.py
+    │   ├── mcb_bank.py
+    │   ├── meezan_bank.py
+    │   ├── ubl_bank.py
+    │   └── utils.py
+    ├── requirements.txt
+    ├── run_backend.bat
+    ├── run_backend.sh
+    ├── run_frontend.bat
+    ├── run_frontend.sh
+    └── STRUCTURE_FLOW_README.md
+```
+
+## Adding a new bank parser
+
+1. Add a new parser module in `tax-automation-app/parsers/`.
+2. Implement the parser entrypoint `parse_statement(pdf_bytes)` or `parse_statement(file)`.
+3. Register it in `tax-automation-app/backend/config.py` with a new `BankConfig` entry.
 
 ## Requirements
 
 - Python 3.10+
 - Streamlit
+- FastAPI
+- Uvicorn
 - pdfplumber
 - openpyxl
+- requests
+
+## Notes
+
+- The frontend talks to the backend API by default at `http://127.0.0.1:8000`.
+- If the backend is not running, the Streamlit UI will show an error.
 
 ## License
 
-Internal project.
+Internal project documentation.
