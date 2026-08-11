@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import SUPPORTED_BANKS, get_bank
 from backend.schemas import BankInfo, ConvertResponse, TransactionPreview
-from excel_writer import create_excel
+from output_modules.excel_writer import create_excel
 
 app = FastAPI(title="Bank Statement Parser API")
 
